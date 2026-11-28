@@ -4,7 +4,7 @@ import { getUid } from './storage';
 
 export type { Conjugation, ConjugationSections } from './conjugation-format';
 
-export const BASE_URL = 'https://33bayan.mostafa-ahmadiii1377.workers.dev';
+export const BASE_URL = 'https://app.33bayan.workers.dev';
 
 export type Entry = {
   word: string;
