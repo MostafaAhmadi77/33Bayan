@@ -5,7 +5,18 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { ttsUrl } from '@/lib/api';
 import { useAppTheme, type AppTheme } from '@/lib/theme-context';
 
-export function SpeakButtons({ text, light = false }: { text: string; light?: boolean }) {
+export function SpeakButtons({
+  text,
+  light = false,
+  label = '🔊 تلفظ',
+  primary = false,
+}: {
+  text: string;
+  light?: boolean;
+  label?: string;
+  /** دکمه‌ی پررنگ (رنگ اصلی) — مثل سرخط دیکشنری */
+  primary?: boolean;
+}) {
   const { colors } = useAppTheme();
   const styles = makeStyles(colors);
   const player = useAudioPlayer({ uri: ttsUrl(text) });
@@ -20,8 +31,8 @@ export function SpeakButtons({ text, light = false }: { text: string; light?: bo
   };
 
   return (
-    <Pressable onPress={play} style={[styles.btn, light && styles.btnLight]}>
-      <Text style={[styles.btnText, light && styles.btnTextLight]}>🔊 تلفظ</Text>
+    <Pressable onPress={play} style={[styles.btn, light && styles.btnLight, primary && styles.btnPrimary]}>
+      <Text style={[styles.btnText, light && styles.btnTextLight, primary && styles.btnTextLight]}>{label}</Text>
     </Pressable>
   );
 }
@@ -38,5 +49,6 @@ function makeStyles(colors: AppTheme['colors']) {
     btnLight: { backgroundColor: 'rgba(255,255,255,0.25)' },
     btnText: { color: colors.primaryDeep, fontSize: 13, fontWeight: '600' },
     btnTextLight: { color: '#fff' },
+    btnPrimary: { backgroundColor: colors.primary },
   });
 }

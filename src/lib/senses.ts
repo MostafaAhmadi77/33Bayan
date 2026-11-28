@@ -39,3 +39,14 @@ export const REG_FA: Record<string, string> = {
   veraltend: 'قدیمی',
   fach: 'تخصصی',
 };
+
+/** برچسب سبک به آلمانی (طراحی تازه: همه‌ی برچسب‌ها آلمانی) */
+export const REG_DE: Record<string, string> = {
+  umg: 'umg.',
+  geh: 'geh.',
+  derb: 'derb',
+  'österr': 'österr.',
+  schweiz: 'schweiz.',
+  veraltend: 'veraltend',
+  fach: 'Fachspr.',
+};

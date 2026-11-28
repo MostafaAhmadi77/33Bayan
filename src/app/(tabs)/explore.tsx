@@ -4,7 +4,7 @@
 // جست‌وجو خودکار است: ۵۰۰ میلی‌ثانیه بعد از آخرین کلید (debounce) اجرا می‌شود.
 // معنی اول از دیکشنری محلیِ باندل‌شده می‌آید (فوری، بدون شبکه) و بعد سرور
 // در پس‌زمینه مدخل را با تعریف و مثال و عکس غنی می‌کند.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -22,7 +22,7 @@ import {
   leitnerAdd,
   type Entry,
 } from '@/lib/api';
-import { clearRecent, getRecent, logActivity, pushRecent, setLastWord } from '@/lib/storage';
+import { logActivity, pushRecent, setLastWord } from '@/lib/storage';
 import { lookupLocal, lookupLocalFa, suggestGerman, suggestPersian } from '@/lib/local-dict';
 import { useAppTheme } from '@/lib/theme-context';
 
@@ -32,7 +32,6 @@ type Status = 'idle' | 'loading' | 'error' | 'notFound' | 'result';
 
 type ThemeColors = ReturnType<typeof useAppTheme>['colors'];
 
-const hasPersian = (s: string) => /[\u0600-\u06FF]/.test(s);
 
 /** کاف و یه‌ی عربی را به شکل فارسی تبدیل می‌کند تا «کتاب» و «كتاب» یکی شوند */
 function normalizeFa(s: string): string {
@@ -74,7 +73,6 @@ export default function ExploreScreen() {
   const [entry, setEntry] = useState<Entry | null>(null);
   const [equivalents, setEquivalents] = useState<Equivalent[]>([]);
   const [selected, setSelected] = useState<Entry | null>(null);
-  const [recent, setRecent] = useState<string[]>([]);
   // جست‌وجوی سرور برای تکمیل مدخل موقتِ محلی هنوز در جریان است
   const [loadingFull, setLoadingFull] = useState(false);
   // پیشنهاد کلمه: با تایپ روشن می‌شود و با جست‌وجوی خودکار خاموش نمی‌شود؛
@@ -85,14 +83,8 @@ export default function ExploreScreen() {
   // هر فراخوانی search در ابتدا آن را زیاد می‌کند و بعد از هر await بررسی می‌کند
   // که آیا جست‌وجوی تازه‌تری شروع شده یا نه؛ اگر شده، ادامه را رها می‌کند.
   const searchSeq = useRef(0);
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
-  const reloadRecent = useCallback(async () => {
-    setRecent(await getRecent());
-  }, []);
-
-  useEffect(() => {
-    reloadRecent();
-  }, [reloadRecent]);
 
   const makeOnAdd = (e: Entry) => async (baseDays: 1 | 3 | 7) => {
     await leitnerAdd(e, baseDays);
@@ -170,7 +162,6 @@ export default function ExploreScreen() {
           } finally {
             if (seq === searchSeq.current) setLoadingFull(false);
           }
-          if (seq === searchSeq.current) reloadRecent();
           return;
         }
       } else {
@@ -187,7 +178,6 @@ export default function ExploreScreen() {
           } catch {
             // سرور نرسید؛ فهرست محلی سر جایش می‌ماند
           }
-          if (seq === searchSeq.current) reloadRecent();
           return;
         }
       }
@@ -221,10 +211,9 @@ export default function ExploreScreen() {
         if (seq !== searchSeq.current) return;
         setStatus('error');
       } finally {
-        if (seq === searchSeq.current) reloadRecent();
       }
     },
-    [reloadRecent],
+    [],
   );
 
   // جست‌وجوی خودکار: ۵۰۰ میلی‌ثانیه بعد از اینکه کاربر چیزی تایپ نکرد.
@@ -277,14 +266,6 @@ export default function ExploreScreen() {
     void search(word, direction);
   };
 
-  const tapRecent = (word: string) => {
-    search(word, hasPersian(word) ? 'fa' : 'de');
-  };
-
-  const handleClearRecent = useCallback(async () => {
-    await clearRecent();
-    setRecent([]);
-  }, []);
 
   return (
     <ScreenScroll keyboardShouldPersistTaps="handled">
@@ -310,7 +291,9 @@ export default function ExploreScreen() {
 
       {/* ردیف جست‌وجو */}
       <View style={styles.searchRow}>
+        <View style={[styles.inputWrap, dir === 'de' && styles.inputWrapLtr]}>
         <TextInput
+          ref={inputRef}
           value={query}
           onChangeText={handleChangeText}
           onSubmitEditing={submit}
@@ -323,6 +306,19 @@ export default function ExploreScreen() {
           autoCapitalize="none"
           autoCorrect={false}
         />
+        {query ? (
+          <Pressable
+            onPress={() => {
+              handleChangeText('');
+              inputRef.current?.focus();
+            }}
+            hitSlop={10}
+            accessibilityLabel="پاک کردن"
+            style={styles.clearBtn}>
+            <Text style={styles.clearBtnText}>✕</Text>
+          </Pressable>
+        ) : null}
+        </View>
         <Pressable onPress={submit} style={styles.searchBtn}>
           <Text style={styles.searchBtnText}>جست‌وجو</Text>
         </Pressable>
@@ -360,25 +356,6 @@ export default function ExploreScreen() {
                   </Text>
                 </Pressable>
               ))}
-        </View>
-      ) : null}
-
-      {/* جست‌وجوهای اخیر */}
-      {recent.length > 0 && status !== 'loading' ? (
-        <View style={styles.recentBox}>
-          <View style={styles.recentHeader}>
-            <Text style={styles.recentTitle}>جست‌وجوهای اخیر</Text>
-            <Pressable onPress={handleClearRecent} hitSlop={8}>
-              <Text style={styles.clearRecentText}>🗑 پاک کردن</Text>
-            </Pressable>
-          </View>
-          <View style={styles.chips}>
-            {recent.map((w) => (
-              <Pressable key={w} onPress={() => tapRecent(w)}>
-                <Text style={styles.chip}>{w}</Text>
-              </Pressable>
-            ))}
-          </View>
         </View>
       ) : null}
 
@@ -476,17 +453,33 @@ function makeStyles(colors: ThemeColors) {
     segmentText: { fontSize: 14, fontWeight: '700', color: colors.secondary },
     segmentTextActive: { color: '#fff' },
     searchRow: { flexDirection: 'row', gap: 10, marginTop: 16 },
-    input: {
+    inputWrap: {
       flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.soft,
       borderRadius: 16,
+      paddingEnd: 10,
+    },
+    inputWrapLtr: { direction: 'ltr' },
+    input: {
+      flex: 1,
       paddingHorizontal: 16,
       paddingVertical: 12,
       fontSize: 16,
       color: colors.ink,
     },
+    clearBtn: {
+      width: 26,
+      height: 26,
+      borderRadius: 13,
+      backgroundColor: colors.chipTint,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    clearBtnText: { fontSize: 13, fontWeight: '700', color: colors.chipTintText },
     inputLtr: { writingDirection: 'ltr', textAlign: 'left' },
     searchBtn: {
       backgroundColor: colors.primary,
@@ -547,15 +540,6 @@ function makeStyles(colors: ThemeColors) {
       textAlign: 'left',
       writingDirection: 'ltr',
     },
-    recentBox: { marginTop: 18 },
-    recentHeader: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginBottom: 8,
-    },
-    recentTitle: { fontSize: 13, fontWeight: '700', color: colors.secondary },
-    clearRecentText: { fontSize: 13, fontWeight: '700', color: colors.danger },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     chip: {
       backgroundColor: colors.chip,
