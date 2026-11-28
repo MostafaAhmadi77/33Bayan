@@ -18,6 +18,7 @@ import clozeData from '../../assets/data/cloze-sentences.json';
 import { ScreenScroll } from '@/components/screen';
 import { BackRow, Segment, useTrainingStyles } from '@/components/training-ui';
 import { ttsUrl } from '@/lib/api';
+import { speakGerman } from '@/lib/speak';
 import { CEFR_LEVELS, wordsOfLevel } from '@/lib/local-dict';
 import { logActivity } from '@/lib/storage';
 import { useAppTheme } from '@/lib/theme-context';
@@ -238,10 +239,10 @@ function PronunciationTrainer() {
         <>
           <Text style={t.sectionHeader}>۱. گوش بده</Text>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Pressable onPress={() => play(modelPlayer)} style={[t.secondaryBtn, { flex: 1, marginTop: 0 }]}>
+            <Pressable onPress={() => speakGerman(modelPlayer, text ?? '')} style={[t.secondaryBtn, { flex: 1, marginTop: 0 }]}>
               <Text style={t.secondaryBtnText}>🔊 صدای نمونه</Text>
             </Pressable>
-            <Pressable onPress={() => play(slowPlayer)} style={[t.secondaryBtn, { flex: 1, marginTop: 0 }]}>
+            <Pressable onPress={() => speakGerman(slowPlayer, text ?? '', true)} style={[t.secondaryBtn, { flex: 1, marginTop: 0 }]}>
               <Text style={t.secondaryBtnText}>🐢 آهسته</Text>
             </Pressable>
           </View>
@@ -287,7 +288,7 @@ function PronunciationTrainer() {
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <View style={[t.card, { flex: 1, alignItems: 'center', padding: 14 }]}>
                   <Text style={t.progress}>نمونه</Text>
-                  <Pressable onPress={() => play(modelPlayer)} style={[t.primaryBtn, { marginTop: 0, alignSelf: 'stretch' }]}>
+                  <Pressable onPress={() => speakGerman(modelPlayer, text ?? '')} style={[t.primaryBtn, { marginTop: 0, alignSelf: 'stretch' }]}>
                     <Text style={t.primaryBtnText}>▶️ پخش</Text>
                   </Pressable>
                 </View>
@@ -305,7 +306,7 @@ function PronunciationTrainer() {
               <Pressable
                 onPress={() => {
                   sequence.current = true;
-                  play(modelPlayer);
+                  speakGerman(modelPlayer, text ?? '');
                 }}
                 style={t.secondaryBtn}>
                 <Text style={t.secondaryBtnText}>🔁 پشت‌سرهم: نمونه، بعد صدای من</Text>

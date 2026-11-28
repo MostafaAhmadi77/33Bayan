@@ -15,6 +15,7 @@ import { useAudioPlayer } from 'expo-audio';
 import * as Clipboard from 'expo-clipboard';
 
 import { leitnerAdd, lookupGerman, ttsUrl, type Entry } from '@/lib/api';
+import { speakGerman } from '@/lib/speak';
 import { getExampleCount, logActivity } from '@/lib/storage';
 
 import { TranslatableText } from './translatable-text';
@@ -26,14 +27,7 @@ const ICON_COLOR = '#C9C9D1';
 function PronunciationRow({ speak, ipa }: { speak: string; ipa: string | null }) {
   const player = useAudioPlayer({ uri: ttsUrl(speak) });
 
-  const play = () => {
-    try {
-      player.seekTo(0);
-      player.play();
-    } catch {
-      // پخش صدا نباید هیچ‌وقت اپ را خراب کند
-    }
-  };
+  const play = () => speakGerman(player, speak);
 
   return (
     <View style={styles.pronRow}>
