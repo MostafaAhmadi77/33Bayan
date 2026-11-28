@@ -2,7 +2,17 @@
 // و محدود کردن عرض محتوا روی صفحه‌های پهن (تبلت) تا لبه‌به‌لبه کشیده نشود.
 // همچنین وقتی کیبورد باز می‌شود، ته صفحه به اندازه‌ی کیبورد فضا می‌گیرد و
 // فیلدِ فعال خودکار بالای کیبورد اسکرول می‌شود (اندروید edge-to-edge خودش resize نمی‌کند).
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+  type MutableRefObject,
+  type ReactNode,
+} from "react";
 import { Image } from "expo-image";
 import {
   Keyboard,
@@ -57,8 +67,20 @@ function useKeyboardAware() {
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     scrollY.current = e.nativeEvent.contentOffset.y;
   };
-  return { scrollRef, kbHeight, onScroll };
+  return { scrollRef, scrollY, kbHeight, onScroll };
 }
+
+/** دسترسی بچه‌ها به اسکرولِ صفحه: موقعیت فعلی، پرش به یک نقطه و یک لایه‌ی
+    چسبان بالای صفحه (مثل نوار معنی‌ها در دیکشنری). */
+export type ScreenScrollApi = {
+  scrollY: MutableRefObject<number>;
+  /** لبه‌ی بالای ناحیه‌ی اسکرول در پنجره */
+  viewTop: MutableRefObject<number>;
+  scrollTo: (y: number) => void;
+  setOverlay: (node: ReactNode) => void;
+  subscribe: (fn: () => void) => () => void;
+};
+export const ScreenScrollContext = createContext<ScreenScrollApi | null>(null);
 
 export function ScreenScroll({
   children,
@@ -69,8 +91,29 @@ export function ScreenScroll({
   const { colors, isDark } = useAppTheme();
   const size = useLayoutSize();
   const maxWidth = size === "expanded" ? 1120 : size === "medium" ? 920 : 760;
-  const { scrollRef, kbHeight, onScroll } = useKeyboardAware();
+  const { scrollRef, scrollY, kbHeight, onScroll } = useKeyboardAware();
+  const viewTop = useRef(0);
+  const wrapRef = useRef<ComponentRef<typeof View>>(null);
+  const listeners = useRef(new Set<() => void>());
+  const [overlay, setOverlay] = useState<ReactNode>(null);
+  const subscribe = useCallback((fn: () => void) => {
+    listeners.current.add(fn);
+    return () => {
+      listeners.current.delete(fn);
+    };
+  }, []);
+  const api = useMemo<ScreenScrollApi>(
+    () => ({
+      scrollY,
+      viewTop,
+      scrollTo: (y) => scrollRef.current?.scrollTo({ y: Math.max(0, y), animated: true }),
+      setOverlay,
+      subscribe,
+    }),
+    [scrollRef, scrollY, subscribe],
+  );
   return (
+    <ScreenScrollContext.Provider value={api}>
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       {isDark ? (
         // پس‌زمینه‌ی تم تیره: «برلین در شب» (آسمان بنفش، ستاره‌ها، خط افق برلین)
@@ -85,6 +128,15 @@ export function ScreenScroll({
         style={{ flex: 1, backgroundColor: "transparent" }}
         edges={["top"]}
       >
+        <View
+          ref={wrapRef}
+          style={{ flex: 1 }}
+          onLayout={() =>
+            wrapRef.current?.measureInWindow((_x, y) => {
+              viewTop.current = y;
+            })
+          }
+        >
         <ScrollView
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="none"
@@ -94,6 +146,7 @@ export function ScreenScroll({
           onScroll={(e) => {
             onScroll(e);
             userOnScroll?.(e);
+            listeners.current.forEach((fn) => fn());
           }}
           contentContainerStyle={[
             {
@@ -111,7 +164,12 @@ export function ScreenScroll({
         >
           {children}
         </ScrollView>
+        {overlay ? (
+          <View style={{ position: "absolute", top: 0, left: 0, right: 0 }}>{overlay}</View>
+        ) : null}
+        </View>
       </SafeAreaView>
     </View>
+    </ScreenScrollContext.Provider>
   );
 }

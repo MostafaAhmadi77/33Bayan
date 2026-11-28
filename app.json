@@ -42,6 +42,16 @@
           "microphonePermission": "33Bayan برای تمرین تلفظ، صدای شما را ضبط می‌کند تا کنار صدای نمونه پخش شود.",
           "recordAudioAndroid": true
         }
+      ],
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/Vazirmatn-Regular.ttf",
+            "./assets/fonts/Vazirmatn-Medium.ttf",
+            "./assets/fonts/Vazirmatn-Bold.ttf"
+          ]
+        }
       ]
     ],
     "experiments": {
