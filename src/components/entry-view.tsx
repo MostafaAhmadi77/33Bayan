@@ -1,13 +1,12 @@
-// نمایش کامل یک مدخل دیکشنری: هیروی عکس با کلمه روی آن، کارت‌های شیشه‌ای
-// (چیپ‌ها + معنی فارسی)، تعریف‌ها، مثال‌ها، مترادف/متضاد و ترکیب‌های رایج
-// + دکمه‌ی افزودن به لایتنر — طراحی «شیشه تیره» (v1.5.0)
-import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
+// نمایش کامل یک مدخل دیکشنری — طراحی ۲۸ نوامبر ۲۰۲۶ (یادداشت‌های کاربر):
+// بدون عکس؛ کلمه و تلفظ نوشتاری سمت چپ، زیرش «Aussprache» و «Konjugation»،
+// برچسب‌ها و عنوان‌ها آلمانی و چپ‌چین، صورت‌های اصلی فعل، و فهرست معنی‌به‌معنی.
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
-import { fetchLevelExamples, type Entry, type LevelExample } from '@/lib/api';
+import { fetchLevelExamples, getConjugation, type Entry, type LevelExample } from '@/lib/api';
+import { lookupSenses } from '@/lib/senses';
 import {
   getExampleCount,
   getExampleLevel,
@@ -49,7 +48,9 @@ function splitHeadword(entry: Entry): { article: string | null; rest: string } {
 function Section({ title, children, styles }: { title: string; children: React.ReactNode; styles: Styles }) {
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
+      <View style={styles.ltr}>
+        <Text style={styles.sectionTitle}>{title}</Text>
+      </View>
       {children}
     </View>
   );
@@ -81,6 +82,28 @@ export function EntryView({
   const [added, setAdded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [popupWord, setPopupWord] = useState<string | null>(null);
+  const hasSenses = useMemo(() => lookupSenses(entry.word).length > 0, [entry.word]);
+
+  // صورت‌های اصلی فعل (Präteritum، Perfekt، Hilfsverb) از همان صرف سرور
+  const [forms, setForms] = useState<{ praet?: string; perfekt?: string; aux?: string } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    setForms(null);
+    if (entry.type !== 'Verb' || entry.local) return;
+    getConjugation(entry.word).then((r) => {
+      if (cancelled || !r.conjugation) return;
+      const c = r.conjugation;
+      const p2 = c.sections.infinitive.partizip2;
+      setForms({
+        praet: c.sections.indikativ.praeteritum[2] || undefined,
+        perfekt: p2 ? `${c.aux === 'sein' ? 'ist' : 'hat'} ${p2}` : c.sections.indikativ.perfekt[2] || undefined,
+        aux: c.aux ?? undefined,
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [entry]);
 
   // ---- مثال‌ها: تعداد و سطح از پروفایل می‌آید ----
   const [exCount, setExCount] = useState(2);
@@ -151,49 +174,68 @@ export function EntryView({
   };
 
   const { article: heroArticle, rest: heroRest } = splitHeadword(entry);
-  const nounDefinitions = entry.nounForm?.definitions ?? [];
-  const nounExamples = entry.nounForm?.examples ?? [];
   const alsoTypeLabel =
     entry.also?.type === 'Substantiv' ? 'اسم' : entry.also?.type === 'Verb' ? 'فعل' : entry.also?.type;
 
+  const openConjugation = () =>
+    router.push({
+      pathname: '/conjugation',
+      params: { word: entry.word, persian: entry.persian ?? '', ipa: entry.ipa ?? '' },
+    });
+
   return (
     <View>
-      {entry.imageUrl ? (
-        <View style={styles.hero}>
-          <Image source={{ uri: entry.imageUrl }} style={styles.heroImage} contentFit="cover" transition={250} />
-          <LinearGradient
-            colors={['rgba(14,13,26,0.05)', 'rgba(14,13,26,0.92)']}
-            locations={[0.3, 0.88]}
-            style={styles.heroGradient}
-          />
-          <View style={styles.heroText}>
-            {entry.ipa ? <Text style={styles.heroIpa}>/{entry.ipa}/</Text> : null}
-            <Text style={styles.heroWord} selectable>
-              {heroArticle ? <Text style={styles.heroArticle}>{heroArticle} </Text> : null}
-              {heroRest}
-            </Text>
+      {/* سرخط: کلمه، تلفظ نوشتاری، دکمه‌های تلفظ و صرف، برچسب‌ها — همه چپ‌چین */}
+      <View style={[styles.glass, styles.ltr]}>
+        <Text style={styles.word} selectable>
+          {heroArticle ? <Text style={styles.article}>{heroArticle} </Text> : null}
+          {heroRest}
+        </Text>
+        {entry.ipa ? <Text style={styles.ipa}>/{entry.ipa}/</Text> : null}
+
+        <View style={styles.actions}>
+          <SpeakButtons text={entry.speak} label="🔊 Aussprache" primary />
+          {entry.type === 'Verb' ? (
+            <Pressable onPress={openConjugation} style={styles.conjBtn}>
+              <Text style={styles.conjBtnText}>Konjugation ›</Text>
+            </Pressable>
+          ) : null}
+        </View>
+
+        {entry.type || entry.reflexive || entry.plural ? (
+          <View style={styles.chips}>
+            {entry.type ? <Text style={styles.chip}>{entry.type}</Text> : null}
+            {entry.reflexive ? <Text style={[styles.chip, styles.chipGreen]}>reflexives Verb</Text> : null}
+            {entry.plural ? <Text style={[styles.chip, styles.chipGreen]}>Plural: {entry.pluralFull}</Text> : null}
           </View>
-        </View>
-      ) : (
-        <View style={styles.headRow}>
-          <Text style={styles.word} selectable>
-            {entry.speak}
+        ) : null}
+
+        {forms && (forms.praet || forms.perfekt || forms.aux) ? (
+          <Text style={styles.forms} selectable>
+            {forms.praet ? (
+              <>
+                <Text style={styles.formsLabel}>Präteritum: </Text>
+                {forms.praet}
+                {'   '}
+              </>
+            ) : null}
+            {forms.perfekt ? (
+              <>
+                <Text style={styles.formsLabel}>Perfekt: </Text>
+                {forms.perfekt}
+                {'   '}
+              </>
+            ) : null}
+            {forms.aux ? (
+              <>
+                <Text style={styles.formsLabel}>Hilfsverb: </Text>
+                {forms.aux}
+              </>
+            ) : null}
           </Text>
-          {entry.ipa ? <Text style={styles.ipa}>/{entry.ipa}/</Text> : null}
-        </View>
-      )}
+        ) : null}
 
-      <View style={styles.glass}>
-        <View style={styles.chips}>
-          {entry.type ? <Text style={styles.chip}>{TYPE_FA[entry.type] || entry.type}</Text> : null}
-          {entry.cefr ? <Text style={styles.chip}>سطح {entry.cefr}</Text> : null}
-          {entry.plural ? <Text style={[styles.chip, styles.chipGreen]}>جمع: {entry.pluralFull}</Text> : null}
-          {entry.english ? <Text style={[styles.chip, styles.chipLtr]}>{entry.english}</Text> : null}
-        </View>
-
-        {entry.persian ? <Text style={styles.persian}>{entry.persian}</Text> : null}
-
-        <SensesView word={entry.word} />
+        {!hasSenses && entry.persian ? <Text style={styles.persian}>{entry.persian}</Text> : null}
 
         {entry.formOf ? (
           <Text style={styles.formOfNote} selectable>
@@ -208,70 +250,13 @@ export function EntryView({
             {entry.also.persian ? ` — ${entry.also.persian}` : ''}
           </Text>
         ) : null}
-
-        {entry.reflexive ? (
-          <View style={styles.reflexiveRow}>
-            <Text style={styles.chip}>فعل انعکاسی (sich)</Text>
-          </View>
-        ) : null}
       </View>
 
-      {entry.nounForm ? (
-        <Section title="📎 به‌عنوان اسم" styles={styles}>
-          <View style={styles.nounFormRow}>
-            {entry.nounForm.article ? (
-              <Text style={styles.articleSmall}>{entry.nounForm.article}</Text>
-            ) : null}
-            <TappableSentence text={entry.nounForm.word} onWord={openWord} style={styles.line} bullet={false} />
-          </View>
-          {entry.nounForm.persian ? (
-            <Text style={styles.nounFormPersian}>{entry.nounForm.persian}</Text>
-          ) : null}
-
-          {nounDefinitions.length ? (
-            <>
-              <Text style={styles.subHeader}>📖 معنی‌ها (آلمانی)</Text>
-              {nounDefinitions.map((d, i) => (
-                <TranslatableText
-                  key={`noun-def-${i}`}
-                  text={d}
-                  number={i + 1}
-                  onWord={openWord}
-                  style={styles.line}
-                />
-              ))}
-            </>
-          ) : null}
-
-          {nounExamples.length ? (
-            <>
-              <Text style={styles.subHeader}>💬 مثال‌ها</Text>
-              {nounExamples.map((x, i) => (
-                <TranslatableText key={`noun-ex-${i}`} text={x.de} onWord={openWord} style={styles.line} />
-              ))}
-            </>
-          ) : null}
-        </Section>
+      {hasSenses ? (
+        <View style={styles.section}>
+          <SensesView word={entry.word} />
+        </View>
       ) : null}
-
-      {/* فقط برای فعل‌ها: رفتن به صفحه‌ی صرف فعل */}
-      {entry.type === 'Verb' ? (
-        <Pressable
-          onPress={() =>
-            router.push({
-              pathname: '/conjugation',
-              params: { word: entry.word, persian: entry.persian ?? '', ipa: entry.ipa ?? '' },
-            })
-          }
-          style={styles.conjRow}>
-          <Text style={styles.conjTitle}>📝 صرف فعل</Text>
-          <Text style={styles.conjChevron}>‹</Text>
-        </Pressable>
-      ) : null}
-
-      <View style={{ marginTop: 10 }}>
-        <SpeakButtons text={entry.speak} />
-      </View>
 
       {/* مدخل موقتِ محلی: یا معنی کامل در راه است، یا نرسیده و تلاش دوباره می‌خواهد.
           برای مدخل واقعیِ سرور هیچ‌کدام از این دو ردیف نشان داده نمی‌شود. */}
@@ -288,7 +273,7 @@ export function EntryView({
       ) : null}
 
       {entry.definitions.length ? (
-        <Section title="📖 معنی‌ها (آلمانی)" styles={styles}>
+        <Section title="Definitionen" styles={styles}>
           {entry.definitions.map((d, i) => (
             <TranslatableText key={i} text={d} number={i + 1} onWord={openWord} style={styles.line} />
           ))}
@@ -300,12 +285,14 @@ export function EntryView({
           مثال‌های دیکشنری تا سقف تعداد خواسته‌شده نشان داده می‌شوند.
           همه با آیکون 🌐 ترجمه‌ی فارسی دارند. */}
       {generated.length + dictShown.length > 0 || topping ? (
-        <Section title="💬 مثال‌ها" styles={styles}>
+        <Section title="Beispiele" styles={styles}>
           {generated.length ? (
             <>
-              <Text style={styles.subHeader}>
-                ساخته‌شده برای سطح {exLevel} • {exCount} مثال
-              </Text>
+              <View style={styles.ltr}>
+                <Text style={styles.subHeader}>
+                  Niveau {exLevel} · {exCount} Beispiele
+                </Text>
+              </View>
               {generated.map((g, i) => (
                 <TranslatableText
                   key={`gen-${i}`}
@@ -319,7 +306,9 @@ export function EntryView({
           ) : null}
           {dictShown.length ? (
             <>
-              <Text style={styles.subHeader}>📚 از دیکشنری</Text>
+              <View style={styles.ltr}>
+                <Text style={styles.subHeader}>Aus dem Wörterbuch</Text>
+              </View>
               {dictShown.map((x, i) => (
                 <TranslatableText
                   key={`pool-${i}`}
@@ -344,7 +333,7 @@ export function EntryView({
       ) : null}
 
       {entry.collocations.length ? (
-        <Section title="🔗 ترکیب‌های رایج" styles={styles}>
+        <Section title="Kollokationen" styles={styles}>
           {entry.collocations.map((c, i) => (
             <TappableSentence key={i} text={c} onWord={openWord} style={styles.line} />
           ))}
@@ -352,7 +341,7 @@ export function EntryView({
       ) : null}
 
       {entry.synonyms.length ? (
-        <Section title="🟰 مترادف" styles={styles}>
+        <Section title="Synonyme" styles={styles}>
           <View style={styles.chips}>
             {entry.synonyms.map((s, i) => (
               <Pressable
@@ -369,7 +358,7 @@ export function EntryView({
       ) : null}
 
       {entry.antonyms.length ? (
-        <Section title="➖ متضاد" styles={styles}>
+        <Section title="Antonyme" styles={styles}>
           <View style={styles.chips}>
             {entry.antonyms.map((s, i) => (
               <Pressable
@@ -446,45 +435,23 @@ function makeStyles(colors: ThemeColors, isDark: boolean) {
   };
 
   return StyleSheet.create({
-    // هیرو: عکسِ تمام‌عرض با گرادیانِ تیره و کلمه روی آن (مثل موکاپ B)
-    hero: {
-      height: 280,
-      borderRadius: colors.radius,
-      overflow: 'hidden',
-      backgroundColor: colors.soft,
+    ltr: { direction: 'ltr' },
+    word: { fontSize: 32, fontWeight: '800', color: colors.ink, writingDirection: 'ltr', textAlign: 'left', lineHeight: 40 },
+    article: { color: colors.primary },
+    ipa: { fontSize: 16, color: colors.secondary, writingDirection: 'ltr', textAlign: 'left', marginTop: 2 },
+    actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12, marginBottom: 10 },
+    conjBtn: {
+      borderWidth: 1,
+      borderColor: colors.primary,
+      paddingHorizontal: 14,
+      paddingVertical: 7,
+      borderRadius: 999,
     },
-    heroImage: { ...StyleSheet.absoluteFill },
-    heroGradient: { ...StyleSheet.absoluteFill },
-    heroText: {
-      position: 'absolute',
-      left: 18,
-      right: 18,
-      bottom: 14,
-      direction: 'ltr',
-      alignItems: 'flex-start',
-    },
-    heroIpa: { fontSize: 13, color: '#C9C2E8', writingDirection: 'ltr' },
-    heroWord: { fontSize: 40, fontWeight: '900', color: '#FFFFFF', writingDirection: 'ltr', lineHeight: 46 },
-    heroArticle: { color: '#B9A7FF' },
-    // سرخطِ ساده وقتی مدخل عکس ندارد — بدون فاصله‌ی خالی
-    headRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 2, flexWrap: 'wrap' },
-    word: { fontSize: 30, fontWeight: '800', color: colors.ink, writingDirection: 'ltr' },
-    nounFormRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
-    articleSmall: { fontSize: 15, fontWeight: '700', color: colors.primaryDeep, writingDirection: 'ltr' },
-    nounFormPersian: { fontSize: 16, fontWeight: '700', color: colors.primaryDeep, marginTop: 4 },
-    ipa: { fontSize: 15, color: colors.secondary, writingDirection: 'ltr' },
+    conjBtnText: { color: colors.primaryDeep, fontSize: 13, fontWeight: '700' },
+    forms: { fontSize: 13.5, lineHeight: 22, color: colors.ink, marginTop: 10, writingDirection: 'ltr', textAlign: 'left' },
+    formsLabel: { color: colors.secondary },
     // کارت شیشه‌ایِ اصلی (چیپ‌ها + معنی فارسی)
     glass: { ...glassBase, marginTop: 14 },
-    // ردیف رفتن به صفحه‌ی صرف فعل (فقط فعل‌ها)
-    conjRow: {
-      ...glassBase,
-      marginTop: 14,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    conjTitle: { fontSize: 15, fontWeight: '700', color: colors.primaryDeep },
-    conjChevron: { fontSize: 20, fontWeight: '700', color: colors.secondary },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     chip: {
       backgroundColor: colors.chipTint,
@@ -498,12 +465,12 @@ function makeStyles(colors: ThemeColors, isDark: boolean) {
     chipGreen: { backgroundColor: colors.chipGreen, color: colors.chipGreenText },
     chipLtr: { writingDirection: 'ltr' },
     chipActive: { backgroundColor: colors.primary, color: '#fff' },
-    persian: { fontSize: 26, fontWeight: '800', color: colors.ink, marginTop: 12 },
-    formOfNote: { fontSize: 13, lineHeight: 20, color: colors.secondary, marginTop: 10 },
+    persian: { fontSize: 22, fontWeight: '800', color: colors.ink, marginTop: 12, writingDirection: 'rtl', textAlign: 'right' },
+    formOfNote: { fontSize: 13, lineHeight: 20, color: colors.secondary, marginTop: 10, writingDirection: 'rtl', textAlign: 'right' },
     reflexiveRow: { flexDirection: 'row', marginTop: 10 },
     section: { ...glassBase, marginTop: 14 },
-    sectionTitle: { fontSize: 15, fontWeight: '700', color: colors.primaryDeep, marginBottom: 6 },
-    subHeader: { fontSize: 13, fontWeight: '700', color: colors.secondary, marginTop: 6, marginBottom: 2 },
+    sectionTitle: { fontSize: 16, fontWeight: '800', color: colors.primaryDeep, marginBottom: 6, textAlign: 'left', writingDirection: 'ltr' },
+    subHeader: { fontSize: 13, fontWeight: '700', color: colors.secondary, marginTop: 6, marginBottom: 2, textAlign: 'left', writingDirection: 'ltr' },
     sourceNote: { fontSize: 11, color: colors.secondary, marginTop: 4 },
     toppingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 },
     toppingText: { fontSize: 13, color: colors.secondary },
