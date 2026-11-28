@@ -1,5 +1,6 @@
 import { setAudioModeAsync } from 'expo-audio';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { I18nManager } from 'react-native';
@@ -11,6 +12,12 @@ SplashScreen.preventAutoHideAsync();
 
 function ThemedLayout() {
   const { isDark } = useAppTheme();
+  // روی اندروید فونت‌ها داخل APK جاسازی شده‌اند (پلاگین expo-font)؛ این برای وب است
+  useFonts({
+    'Vazirmatn-Regular': require('@/assets/fonts/Vazirmatn-Regular.ttf'),
+    'Vazirmatn-Medium': require('@/assets/fonts/Vazirmatn-Medium.ttf'),
+    'Vazirmatn-Bold': require('@/assets/fonts/Vazirmatn-Bold.ttf'),
+  });
 
   // رابط کاربری فارسی است: چیدمان راست‌به‌چپ
   useEffect(() => {
