@@ -70,10 +70,20 @@ export type LeitnerCard = {
 };
 
 async function call(path: string, init?: RequestInit) {
-  const res = await fetch(`${BASE_URL}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
-    ...init,
-  });
+  // اگر سرور فیلتر یا کند بود، بی‌نهایت منتظر نمانیم (GET: ۱۲ ثانیه، بقیه: ۳۰ ثانیه)
+  const ctrl = new AbortController();
+  const ms = !init?.method || init.method === 'GET' ? 12000 : 30000;
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  let res: Response;
+  try {
+    res = await fetch(`${BASE_URL}${path}`, {
+      headers: { 'Content-Type': 'application/json' },
+      signal: ctrl.signal,
+      ...init,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }

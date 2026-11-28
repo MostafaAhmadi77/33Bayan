@@ -3,6 +3,7 @@ import { useAudioPlayer } from 'expo-audio';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { ttsUrl } from '@/lib/api';
+import { speakGerman } from '@/lib/speak';
 import { useAppTheme, type AppTheme } from '@/lib/theme-context';
 
 export function SpeakButtons({
@@ -21,14 +22,7 @@ export function SpeakButtons({
   const styles = makeStyles(colors);
   const player = useAudioPlayer({ uri: ttsUrl(text) });
 
-  const play = () => {
-    try {
-      player.seekTo(0);
-      player.play();
-    } catch {
-      // پخش صدا نباید هیچ‌وقت اپ را خراب کند
-    }
-  };
+  const play = () => speakGerman(player, text);
 
   return (
     <Pressable onPress={play} style={[styles.btn, light && styles.btnLight, primary && styles.btnPrimary]}>
