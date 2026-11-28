@@ -13,7 +13,6 @@ import {
   type MutableRefObject,
   type ReactNode,
 } from "react";
-import { Image } from "expo-image";
 import {
   Keyboard,
   Platform,
@@ -88,7 +87,7 @@ export function ScreenScroll({
   onScroll: userOnScroll,
   ...props
 }: ScrollViewProps & { children: ReactNode }) {
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const size = useLayoutSize();
   const maxWidth = size === "expanded" ? 1120 : size === "medium" ? 920 : 760;
   const { scrollRef, scrollY, kbHeight, onScroll } = useKeyboardAware();
@@ -115,15 +114,6 @@ export function ScreenScroll({
   return (
     <ScreenScrollContext.Provider value={api}>
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      {isDark ? (
-        // پس‌زمینه‌ی تم تیره: «برلین در شب» (آسمان بنفش، ستاره‌ها، خط افق برلین)
-        <Image
-          source={require("@/assets/images/bg-dark-berlin.jpg")}
-          style={StyleSheet.absoluteFill}
-          contentFit="cover"
-          pointerEvents="none"
-        />
-      ) : null}
       <SafeAreaView
         style={{ flex: 1, backgroundColor: "transparent" }}
         edges={["top"]}
