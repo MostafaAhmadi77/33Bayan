@@ -235,6 +235,42 @@ export function EntryView({
           </Text>
         ) : null}
 
+        {entry.synonyms.length ? (
+          <View style={styles.relRow}>
+            <Text style={styles.formsLabel}>Synonyme</Text>
+            <View style={styles.chips}>
+              {entry.synonyms.map((s, i) => (
+                <Pressable
+                  key={i}
+                  onPress={() => {
+                    const cleaned = cleanChip(s);
+                    if (cleaned) setPopupWord(cleaned);
+                  }}>
+                  <Text style={[styles.chip, styles.chipLtr]}>{s}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ) : null}
+
+        {entry.antonyms.length ? (
+          <View style={styles.relRow}>
+            <Text style={styles.formsLabel}>Antonyme</Text>
+            <View style={styles.chips}>
+              {entry.antonyms.map((s, i) => (
+                <Pressable
+                  key={i}
+                  onPress={() => {
+                    const cleaned = cleanChip(s);
+                    if (cleaned) setPopupWord(cleaned);
+                  }}>
+                  <Text style={[styles.chip, styles.chipLtr]}>{s}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ) : null}
+
         {!hasSenses && entry.persian ? <Text style={styles.persian}>{entry.persian}</Text> : null}
 
         {entry.formOf ? (
@@ -332,48 +368,6 @@ export function EntryView({
         </Section>
       ) : null}
 
-      {entry.collocations.length ? (
-        <Section title="Kollokationen" styles={styles}>
-          {entry.collocations.map((c, i) => (
-            <TappableSentence key={i} text={c} onWord={openWord} style={styles.line} />
-          ))}
-        </Section>
-      ) : null}
-
-      {entry.synonyms.length ? (
-        <Section title="Synonyme" styles={styles}>
-          <View style={styles.chips}>
-            {entry.synonyms.map((s, i) => (
-              <Pressable
-                key={i}
-                onPress={() => {
-                  const cleaned = cleanChip(s);
-                  if (cleaned) setPopupWord(cleaned);
-                }}>
-                <Text style={[styles.chip, styles.chipLtr]}>{s}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </Section>
-      ) : null}
-
-      {entry.antonyms.length ? (
-        <Section title="Antonyme" styles={styles}>
-          <View style={styles.chips}>
-            {entry.antonyms.map((s, i) => (
-              <Pressable
-                key={i}
-                onPress={() => {
-                  const cleaned = cleanChip(s);
-                  if (cleaned) setPopupWord(cleaned);
-                }}>
-                <Text style={[styles.chip, styles.chipLtr]}>{s}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </Section>
-      ) : null}
-
       {onAdd ? (
         <View style={styles.addBox}>
           {added ? (
@@ -449,7 +443,8 @@ function makeStyles(colors: ThemeColors, isDark: boolean) {
     },
     conjBtnText: { color: colors.primaryDeep, fontSize: 13, fontWeight: '700' },
     forms: { fontSize: 13.5, lineHeight: 22, color: colors.ink, marginTop: 10, writingDirection: 'ltr', textAlign: 'left' },
-    formsLabel: { color: colors.secondary },
+    relRow: { marginTop: 10, gap: 6 },
+  formsLabel: { color: colors.secondary },
     // کارت شیشه‌ایِ اصلی (چیپ‌ها + معنی فارسی)
     glass: { ...glassBase, marginTop: 14 },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
