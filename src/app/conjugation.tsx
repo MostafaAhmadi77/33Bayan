@@ -26,8 +26,6 @@ const INDIKATIV: { key: keyof Conjugation['sections']['indikativ']; de: string; 
 const KONJUNKTIV: { key: keyof Conjugation['sections']['konjunktiv']; de: string; fa: string }[] = [
   { key: 'konjunktiv1', de: 'Konjunktiv I', fa: 'التزامی ۱' },
   { key: 'konjunktiv2', de: 'Konjunktiv II', fa: 'التزامی ۲' },
-  { key: 'praeteritumWuerde', de: 'Präteritum (würde)', fa: 'گذشته (würde)' },
-  { key: 'plusquamperfektWuerde', de: 'Plusquamperfekt (würde)', fa: 'گذشته کامل (würde)' },
 ];
 
 const INFINITIVE_ROWS: { key: keyof Conjugation['sections']['infinitive']; de: string; fa: string }[] = [
