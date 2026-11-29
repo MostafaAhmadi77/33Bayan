@@ -16,19 +16,24 @@ export function speakGerman(player: AudioPlayer | null, text: string, slow = fal
     fallback();
     return;
   }
-  try {
-    player.seekTo(0);
-    player.play();
-  } catch {
-    fallback();
-    return;
-  }
-  // اگر بعد از ۱.۵ ثانیه پخش شروع نشد، صدای گوشی
-  setTimeout(() => {
+  (async () => {
     try {
-      if (!player.playing && player.currentTime < 0.05) fallback();
+      // اندروید: بعد از تمام شدن پخش، play() بدون seek کامل‌شده کاری نمی‌کند.
+      // پس اول pause، بعد صبر تا seekTo(0) تمام شود، بعد play.
+      player.pause();
+      await player.seekTo(0);
+      player.play();
     } catch {
       fallback();
+      return;
     }
-  }, 1500);
+    // اگر بعد از ۱.۵ ثانیه پخش شروع نشد، صدای گوشی
+    setTimeout(() => {
+      try {
+        if (!player.playing && player.currentTime < 0.05) fallback();
+      } catch {
+        fallback();
+      }
+    }, 1500);
+  })();
 }
