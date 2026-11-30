@@ -11,10 +11,9 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useAudioPlayer } from 'expo-audio';
 import * as Clipboard from 'expo-clipboard';
 
-import { leitnerAdd, lookupGerman, ttsUrl, type Entry } from '@/lib/api';
+import { leitnerAdd, lookupGerman, type Entry } from '@/lib/api';
 import { speakGerman } from '@/lib/speak';
 import { getExampleCount, logActivity } from '@/lib/storage';
 
@@ -25,9 +24,8 @@ const ICON_COLOR = '#C9C9D1';
 
 // ردیف تلفظ — پلیر جدا برای هر کلمه تا منبع صدا از اول روی همان کلمه ساخته شود
 function PronunciationRow({ speak, ipa }: { speak: string; ipa: string | null }) {
-  const player = useAudioPlayer({ uri: ttsUrl(speak) });
 
-  const play = () => speakGerman(player, speak);
+  const play = () => speakGerman(null, speak);
 
   return (
     <View style={styles.pronRow}>
