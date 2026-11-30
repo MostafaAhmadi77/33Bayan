@@ -1,8 +1,6 @@
 // دکمه‌ی تلفظ — صدا از همان endpoint ربات پخش می‌شود (Google TTS)
-import { useAudioPlayer } from 'expo-audio';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { ttsUrl } from '@/lib/api';
 import { speakGerman } from '@/lib/speak';
 import { useAppTheme, type AppTheme } from '@/lib/theme-context';
 
@@ -20,9 +18,8 @@ export function SpeakButtons({
 }) {
   const { colors } = useAppTheme();
   const styles = makeStyles(colors);
-  const player = useAudioPlayer({ uri: ttsUrl(text) });
 
-  const play = () => speakGerman(player, text);
+  const play = () => speakGerman(null, text);
 
   return (
     <Pressable onPress={play} style={[styles.btn, light && styles.btnLight, primary && styles.btnPrimary]}>
