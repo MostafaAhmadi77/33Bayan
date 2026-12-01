@@ -42,6 +42,7 @@ function ThemedLayout() {
         <Stack.Screen name="verb-drill" />
         <Stack.Screen name="cloze" />
         <Stack.Screen name="pronunciation" />
+        <Stack.Screen name="review" />
       </Stack>
     </ThemeProvider>
   );

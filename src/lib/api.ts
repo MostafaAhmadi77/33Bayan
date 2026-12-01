@@ -188,3 +188,41 @@ export async function leitnerRemove(cardId: string) {
     body: JSON.stringify({ uid, cardId }),
   }) as Promise<{ ok: boolean }>;
 }
+
+// ---------- گزارش «معنی اشتباهه» ----------
+export type SenseReport = {
+  key: string;
+  word: string;
+  index: number;
+  fa?: string;
+  de?: string;
+  notes?: string[];
+  count: number;
+  firstTs: number;
+  lastTs: number;
+  status: 'new' | 'fixed' | 'ignored';
+};
+
+/** گزارش یک معنی اشتباه به سرور (کلید = کلمه + شماره‌ی معنی) */
+export async function reportSense(r: { word: string; index: number; fa: string; de?: string; note?: string }) {
+  return call('/api/app?action=report', { method: 'POST', body: JSON.stringify(r) }) as Promise<{
+    ok: boolean;
+    count: number;
+  }>;
+}
+
+/** فهرست گزارش‌ها برای پنل بازبینی (با توکن) */
+export async function listReports(token: string, status?: SenseReport['status']) {
+  const s = status ? `&status=${status}` : '';
+  return call(`/api/app?action=reports&token=${encodeURIComponent(token)}${s}`) as Promise<{
+    ok: boolean;
+    reports: SenseReport[];
+  }>;
+}
+
+export async function setReportStatus(token: string, key: string, status: SenseReport['status']) {
+  return call('/api/app?action=report.status', {
+    method: 'POST',
+    body: JSON.stringify({ token, key, status }),
+  }) as Promise<{ ok: boolean }>;
+}

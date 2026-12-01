@@ -1,5 +1,5 @@
 // صفحه‌ی پروفایل: سربرگ 33Bayan، هدف روزانه، تم نمایش و فهرست واژگان لایتنر (با حذف)
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -200,6 +200,9 @@ export default function ProfileScreen() {
           </View>
         ))
       )}
+      <Pressable onPress={() => router.push('/review')} style={{ alignSelf: 'center', padding: 12, marginTop: 8 }}>
+        <Text style={{ fontSize: 12, color: colors.secondary }}>⚑ بازبینی گزارش‌ها (مدیر)</Text>
+      </Pressable>
     </ScreenScroll>
   );
 }
