@@ -124,3 +124,26 @@ export async function getExampleLevel(): Promise<ExampleLevel> {
 }
 
 export const setExampleLevel = (l: ExampleLevel) => AsyncStorage.setItem(EXAMPLE_LEVEL_KEY, l);
+
+// ---------- گزارش معنی‌ها ----------
+const REPORTED_KEY = 'bayan:reported';
+const REVIEW_TOKEN_KEY = 'bayan:reviewToken';
+
+/** معنی‌هایی که این دستگاه قبلاً گزارش داده (کلید: word|index) */
+export async function getReported(): Promise<Set<string>> {
+  try {
+    const raw = await AsyncStorage.getItem(REPORTED_KEY);
+    return new Set(raw ? (JSON.parse(raw) as string[]) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+export async function markReported(key: string) {
+  const s = await getReported();
+  s.add(key);
+  await AsyncStorage.setItem(REPORTED_KEY, JSON.stringify([...s].slice(-500)));
+}
+
+export const getReviewToken = () => AsyncStorage.getItem(REVIEW_TOKEN_KEY);
+export const setReviewToken = (t: string) => AsyncStorage.setItem(REVIEW_TOKEN_KEY, t);

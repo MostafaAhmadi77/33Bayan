@@ -7,6 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { lookupSenses, REG_DE, type Sense } from '@/lib/senses';
 import { useAppTheme } from '@/lib/theme-context';
 
+import { ReportButton } from './report-button';
 import { ScreenScrollContext } from './screen';
 
 type ThemeColors = ReturnType<typeof useAppTheme>['colors'];
@@ -158,6 +159,7 @@ export function SensesView({ word }: { word: string }) {
               <Text style={styles.fa} selectable>
                 {head}
               </Text>
+              <ReportButton word={word} index={i} fa={s.fa} de={s.fr} />
             </View>
 
             <View style={styles.tags}>
