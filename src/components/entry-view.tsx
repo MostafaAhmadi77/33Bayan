@@ -14,6 +14,7 @@ import {
 } from '@/lib/storage';
 import { useAppTheme } from '@/lib/theme-context';
 
+import { FaSrcSensesView, DudenSensesSection, faSrcEntries } from './faSrc-senses';
 import { SensesView } from './senses-view';
 import { SpeakButtons } from './speak-button';
 import { TappableSentence } from './tappable-sentence';
@@ -83,6 +84,12 @@ export function EntryView({
   const [busy, setBusy] = useState(false);
   const [popupWord, setPopupWord] = useState<string | null>(null);
   const hasSenses = useMemo(() => lookupSenses(entry.word).length > 0, [entry.word]);
+  // معانی فارسیِ منبع فارسی (سرور v13)؛ وقتی نیست، همان نمایش قبلی (معنی‌های محلی / Definitionen)
+  const hasFaSrc = useMemo(() => faSrcEntries(entry.faSrc).length > 0, [entry.faSrc]);
+  const dudenSenses = useMemo(
+    () => (Array.isArray(entry.senses) ? entry.senses.filter((s) => s && typeof s.de === 'string' && s.de.trim()) : []),
+    [entry.senses],
+  );
 
   // صورت‌های اصلی فعل (Präteritum، Perfekt، Hilfsverb) از همان صرف سرور
   const [forms, setForms] = useState<{ praet?: string; perfekt?: string; aux?: string } | null>(null);
@@ -202,9 +209,10 @@ export function EntryView({
           ) : null}
         </View>
 
-        {entry.type || entry.reflexive || entry.plural ? (
+        {entry.type || entry.reflexive || entry.plural || entry.rektion ? (
           <View style={styles.chips}>
             {entry.type ? <Text style={styles.chip}>{entry.type}</Text> : null}
+            {entry.rektion ? <Text style={[styles.chip, styles.chipActive]}>{entry.rektion}</Text> : null}
             {entry.reflexive ? <Text style={[styles.chip, styles.chipGreen]}>reflexives Verb</Text> : null}
             {entry.plural ? <Text style={[styles.chip, styles.chipGreen]}>Plural: {entry.pluralFull}</Text> : null}
           </View>
@@ -271,7 +279,7 @@ export function EntryView({
           </View>
         ) : null}
 
-        {!hasSenses && entry.persian ? <Text style={styles.persian}>{entry.persian}</Text> : null}
+        {!hasSenses && !hasFaSrc && entry.persian ? <Text style={styles.persian}>{entry.persian}</Text> : null}
 
         {entry.formOf ? (
           <Text style={styles.formOfNote} selectable>
@@ -288,7 +296,11 @@ export function EntryView({
         ) : null}
       </View>
 
-      {hasSenses ? (
+      {hasFaSrc && entry.faSrc ? (
+        <View style={styles.section}>
+          <FaSrcSensesView word={entry.word} faSrc={entry.faSrc} rektion={entry.rektion} onWord={openWord} />
+        </View>
+      ) : hasSenses ? (
         <View style={styles.section}>
           <SensesView word={entry.word} />
         </View>
@@ -308,7 +320,12 @@ export function EntryView({
         </Pressable>
       ) : null}
 
-      {entry.definitions.length ? (
+      {/* با منبع فارسی، تعریف‌های آلمانی در بخش تاشو می‌آیند (همان معنی‌های Duden با فارسیِ اختیاری) */}
+      {hasFaSrc && dudenSenses.length ? (
+        <View style={styles.section}>
+          <DudenSensesSection senses={dudenSenses} source={entry.source} onWord={openWord} />
+        </View>
+      ) : entry.definitions.length ? (
         <Section title="Definitionen" styles={styles}>
           {entry.definitions.map((d, i) => (
             <TranslatableText key={i} text={d} number={i + 1} onWord={openWord} style={styles.line} />

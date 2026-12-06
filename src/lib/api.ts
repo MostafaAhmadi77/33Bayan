@@ -6,6 +6,54 @@ export type { Conjugation, ConjugationSections } from './conjugation-format';
 
 export const BASE_URL = 'https://app.33bayan.workers.dev';
 
+// ---------- منبع فارسی (fa-source) و Duden — فیلدهای اختیاری سرور (v13) ----------
+export type FaSrcExample = { de: string; fa: string | null };
+export type FaSrcPhrase = { de: string; fa: string | null; example: FaSrcExample | null };
+export type FaSrcSense = {
+  id: string;
+  /** معادل فارسی اصلیِ این معنی */
+  fa: string;
+  /** معادل‌های دیگر */
+  faAlt?: string[];
+  synonyms?: string[];
+  antonyms?: string[];
+  examples?: FaSrcExample[];
+  phrases?: FaSrcPhrase[];
+  usage?: { title: string; text: string | null } | null;
+};
+export type FaSrcEntry = {
+  headword: string;
+  article: string | null;
+  wordType: string | null;
+  posFa: string | null;
+  gender?: string | null;
+  plural?: string | null;
+  genitive?: string | null;
+  ipa?: string | null;
+  government?: string | null;
+  /** مثل «mit Dativ» */
+  rektion?: string | null;
+  verb?: { past: string | null; perfect: string | null; auxiliary: string | null } | null;
+  comparative?: string | null;
+  superlative?: string | null;
+  attrs?: string[];
+  senses: FaSrcSense[];
+};
+export type FaSrc = { url?: string | null; entries: FaSrcEntry[] };
+
+/** معنی آلمانی (Duden یا Bedeutungen ویکی‌واژه) با فارسیِ اختیاری */
+export type DictSense = {
+  homograph?: number;
+  id?: string;
+  wortart?: string | null;
+  de: string;
+  usage?: string | null;
+  grammar?: string | null;
+  examples?: string[];
+  fa?: string | null;
+  faGloss?: string | null;
+};
+
 export type Entry = {
   word: string;
   type: string | null;
@@ -45,6 +93,17 @@ export type Entry = {
     definitions?: string[];
     examples?: { de: string }[];
   } | null;
+  /** معنی‌به‌معنیِ آلمانی (Duden/ویکی‌واژه) با فارسیِ اختیاری */
+  senses?: DictSense[];
+  /** حالتِ همراه، مثل «mit Dativ» */
+  rektion?: string | null;
+  /** منبع تعریف آلمانی: duden | wiktionary */
+  source?: string | null;
+  meaningSource?: string | null;
+  /** منبع معنی فارسی: faSrc | gemini | wiktionary | override | fallback */
+  faSource?: string | null;
+  /** معانی فارسیِ انسانیِ منبع فارسی؛ وقتی نیست، نمایش قبلی */
+  faSrc?: FaSrc | null;
 };
 
 export type CardEntry = {
@@ -57,6 +116,9 @@ export type CardEntry = {
   imageUrl: string | null;
   speak: string;
   example?: string | null;
+  /** سرور کل مدخل را ذخیره می‌کند؛ کارت‌های تازه این‌ها را هم دارند */
+  faSrc?: FaSrc | null;
+  rektion?: string | null;
 };
 
 export type LeitnerCard = {

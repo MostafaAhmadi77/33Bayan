@@ -4,7 +4,7 @@ A German-learning app for Persian speakers: a German ⇄ Persian dictionary with
 
 Built with **React Native + Expo (SDK 58)**, Expo Router and TypeScript. The app's interface is in Persian (RTL). Its brain — dictionary, AI review, Leitner box and translation — is the same backend that powers the 33Bayan Bale bot, running on Vercel:
 
-- `GET /api/app?action=lookup&dir=de&q=Hund` — German entry (Wiktionary + DWDS)
+- `GET /api/app?action=lookup&dir=de&q=Hund` — German entry (Wiktionary + DWDS; per-sense Persian equivalents + examples from fa-source, German senses + Rektion from Duden)
 - `GET /api/app?action=lookup&dir=fa&q=سگ` — German equivalents for a Persian word
 - `POST /api/app?action=translate` — text translation
 - `leitner.*` — the user's Leitner box (keyed by device ID)

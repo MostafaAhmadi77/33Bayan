@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 
+import { faSrcEntries } from '@/components/faSrc-senses';
 import { ScreenScroll } from '@/components/screen';
 import { SpeakButtons } from '@/components/speak-button';
 import { TappableSentence } from '@/components/tappable-sentence';
@@ -246,8 +247,22 @@ export default function PracticeScreen() {
 
                 {revealed ? (
                   <View style={styles.meaning}>
-                    {card.entry.persian ? (
-                      <Text style={styles.persian}>{card.entry.persian}</Text>
+                    {(() => {
+                      // کارت‌های تازه معانی منبع فارسی را هم دارند: تا ۴ معنی، شماره‌دار؛ وگرنه همان معنی قبلی
+                      const bam = faSrcEntries(card.entry.faSrc).flatMap((e) => e.senses).slice(0, 4);
+                      if (!bam.length) {
+                        return card.entry.persian ? <Text style={styles.persian}>{card.entry.persian}</Text> : null;
+                      }
+                      return bam.map((s, i) => (
+                        <Text key={i} style={i === 0 ? styles.persian : styles.senseLine} selectable>
+                          {bam.length > 1 ? `${i + 1}. ` : ''}
+                          {s.fa}
+                          {s.faAlt?.length ? <Text style={styles.senseAlt}>{`، ${s.faAlt.slice(0, 2).join('، ')}`}</Text> : null}
+                        </Text>
+                      ));
+                    })()}
+                    {card.entry.rektion ? (
+                      <Text style={[styles.meta, styles.ltr]}>{card.entry.rektion}</Text>
                     ) : null}
                     {card.entry.plural ? (
                       <Text style={[styles.meta, styles.ltr]}>جمع: {card.entry.plural}</Text>
@@ -385,6 +400,8 @@ function makeStyles(colors: AppTheme['colors'], isDark: boolean) {
     },
     meaning: { marginTop: 16, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 14 },
     persian: { fontSize: 22, fontWeight: '700', color: colors.primaryDeep },
+    senseLine: { fontSize: 16, fontWeight: '700', color: colors.ink, marginTop: 6 },
+    senseAlt: { fontSize: 14, fontWeight: '400', color: colors.secondary },
     meta: { fontSize: 14, color: colors.secondary, marginTop: 6 },
     ltr: { writingDirection: 'ltr', textAlign: 'left' },
     primaryBtn: {
