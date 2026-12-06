@@ -1,6 +1,6 @@
 // معانی فارسیِ منبع فارسی (fa-source، از سرور v13) — معنی‌به‌معنی:
 // شماره، معادل فارسیِ اصلی (درشت)، معادل‌های دیگر، Rektion، مترادف/متضاد،
-// و برای هر معنی ۱ تا ۲ مثال آلمانی با ترجمه‌ی فارسی‌اش.
+// و فرمول‌های هر معنی (مثل sich an etwas erinnern)، هر فرمول با دقیقا یک مثال.
 // به‌علاوه‌ی بخش تاشوی «تعریف آلمانی (Duden)» برای معنی‌های آلمانی سرور.
 // هم‌سبک با SensesView (همان دایره‌ی شماره، چیپ‌ها و جعبه‌ی مثال).
 import { useMemo, useState } from 'react';
@@ -15,10 +15,6 @@ import { TappableSentence } from './tappable-sentence';
 type ThemeColors = ReturnType<typeof useAppTheme>['colors'];
 type Styles = ReturnType<typeof makeStyles>;
 
-/** چند معنی اول همیشه باز؛ بقیه با «alle … Bedeutungen» */
-const SHOW = 6;
-/** حداکثر مثال برای هر معنی */
-const MAX_EX = 2;
 
 const POS_DE: Record<string, string> = {
   Substantiv: 'Substantiv',
@@ -43,11 +39,35 @@ function cleanChip(s: string): string {
   return s.replace(/\([^)]*\)/g, '').trim();
 }
 
-/** مثال‌ها: اول آن‌هایی که ترجمه‌ی فارسی دارند و کوتاه‌ترند */
-function pickExamples(s: FaSrcSense) {
-  const all = (Array.isArray(s.examples) ? s.examples : []).filter((x) => x && typeof x.de === 'string' && x.de.trim());
-  const withFa = all.filter((x) => x.fa);
-  return (withFa.length ? withFa : all).slice(0, MAX_EX);
+/** «1. Am Anfang …» → «Am Anfang …» (شماره‌ی مثال در منبع فارسی) */
+function stripNum(t: string): string {
+  return String(t || '').replace(/^\s*\d+[.)]\s*/, '').trim();
+}
+
+type Ex = { de: string; fa?: string | null };
+type Formula = { de: string | null; fa: string | null; example: Ex | null };
+
+/**
+ * فرمول‌ها (عبارت‌های الگوی منبع فارسی، مثل «sich an etwas (Akk.) erinnern») هر کدام با دقیقا یک مثال.
+ * اگر معنی فرمولی نداشت: فقط یک مثال (بدون سرخط فرمول).
+ */
+function formulasOf(s: FaSrcSense): Formula[] {
+  const phrases = (Array.isArray(s.phrases) ? s.phrases : []).filter((p) => p && typeof p.de === 'string' && p.de.trim());
+  const examples: Ex[] = (Array.isArray(s.examples) ? s.examples : [])
+    .filter((x) => x && typeof x.de === 'string' && x.de.trim())
+    .map((x) => ({ de: stripNum(x.de), fa: x.fa ? stripNum(x.fa) : null }));
+  if (phrases.length) {
+    let spare = 0;
+    return phrases.map((p) => {
+      let ex: Ex | null = p.example?.de ? { de: stripNum(p.example.de), fa: p.example.fa ? stripNum(p.example.fa) : null } : null;
+      // فرمول بی‌مثال: از مثال‌های عمومیِ همین معنی یکی قرض بگیر
+      if (!ex && spare < examples.length) ex = examples[spare++];
+      return { de: p.de.trim(), fa: p.fa ? String(p.fa).trim() : null, example: ex };
+    });
+  }
+  const withFa = examples.filter((x) => x.fa);
+  const one = (withFa.length ? withFa : examples)[0];
+  return one ? [{ de: null, fa: null, example: one }] : [];
 }
 
 function SenseRow({
@@ -67,12 +87,10 @@ function SenseRow({
   styles: Styles;
 }) {
   const { colors } = useAppTheme();
-  const [showUsage, setShowUsage] = useState(false);
   const alts = (Array.isArray(sense.faAlt) ? sense.faAlt : []).filter(Boolean);
   const syn = (Array.isArray(sense.synonyms) ? sense.synonyms : []).filter(Boolean).slice(0, 5);
   const ant = (Array.isArray(sense.antonyms) ? sense.antonyms : []).filter(Boolean).slice(0, 4);
-  const examples = pickExamples(sense);
-  const usage = sense.usage?.text ? sense.usage : null;
+  const formulas = formulasOf(sense);
   const tapWord = (w: string) => {
     const c = cleanChip(w);
     if (c && onWord) onWord(c);
@@ -87,7 +105,7 @@ function SenseRow({
         <Text style={styles.fa} selectable>
           {sense.fa}
         </Text>
-        <ReportButton word={word} index={index} fa={sense.fa} de={examples[0]?.de} />
+        <ReportButton word={word} index={index} fa={sense.fa} de={formulas[0]?.example?.de ?? formulas[0]?.de ?? undefined} />
       </View>
 
       {alts.length ? (
@@ -111,39 +129,38 @@ function SenseRow({
         </View>
       ) : null}
 
-      {examples.length ? (
-        <View style={styles.box}>
-          {examples.map((ex, i) => (
-            <View key={i} style={[styles.exBox, i > 0 && styles.exSep]}>
-              {onWord ? (
-                <TappableSentence text={ex.de} onWord={onWord} style={styles.ex} wordColor={colors.ink} bullet={false} />
-              ) : (
-                <Text style={styles.ex} selectable>
-                  {ex.de}
-                </Text>
-              )}
-              {ex.fa ? (
-                <Text style={styles.exf} selectable>
-                  {ex.fa}
+      {formulas.map((f, i) => (
+        <View key={i} style={styles.box}>
+          {f.de ? (
+            <View style={styles.frow}>
+              <Text style={styles.fde} selectable>
+                {f.de}
+              </Text>
+              {f.fa ? (
+                <Text style={styles.ffa} selectable>
+                  {f.fa}
                 </Text>
               ) : null}
             </View>
-          ))}
-        </View>
-      ) : null}
-
-      {usage ? (
-        <View>
-          <Pressable onPress={() => setShowUsage((v) => !v)} hitSlop={6}>
-            <Text style={styles.usageToggle}>{showUsage ? '▾' : '◂'} نکته‌ی کاربرد</Text>
-          </Pressable>
-          {showUsage ? (
-            <Text style={styles.usage} selectable>
-              {usage.text}
-            </Text>
+          ) : null}
+          {f.example ? (
+            <View style={styles.exBox}>
+              {onWord ? (
+                <TappableSentence text={f.example.de} onWord={onWord} style={styles.ex} wordColor={colors.ink} bullet={false} />
+              ) : (
+                <Text style={styles.ex} selectable>
+                  {f.example.de}
+                </Text>
+              )}
+              {f.example.fa ? (
+                <Text style={styles.exf} selectable>
+                  {f.example.fa}
+                </Text>
+              ) : null}
+            </View>
           ) : null}
         </View>
-      ) : null}
+      ))}
     </View>
   );
 }
@@ -163,8 +180,6 @@ export function FaSrcSensesView({
   const { colors } = useAppTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const entries = useMemo(() => faSrcEntries(faSrc), [faSrc]);
-  const [all, setAll] = useState(false);
-
   // شماره‌ی تختِ اولین معنیِ هر مدخل (شماره‌گذاری پیوسته بین مدخل‌ها)
   const starts = entries.map((_, ei) => entries.slice(0, ei).reduce((n, e) => n + e.senses.length, 0));
   const total = entries.reduce((n, e) => n + e.senses.length, 0);
@@ -181,7 +196,7 @@ export function FaSrcSensesView({
 
       {entries.map((e, ei) => {
         const start = starts[ei];
-        const visible = all ? e.senses : e.senses.slice(0, Math.max(0, SHOW - start));
+        const visible = e.senses;
         if (!visible.length) return null;
         const showRektion = !!e.rektion && (multi || e.rektion !== rektion);
         return (
@@ -213,12 +228,6 @@ export function FaSrcSensesView({
         );
       })}
 
-      {total > SHOW ? (
-        <Pressable onPress={() => setAll((v) => !v)} style={styles.ltr}>
-          <Text style={styles.more}>{all ? 'weniger' : `alle ${total} Bedeutungen`}</Text>
-        </Pressable>
-      ) : null}
-      <Text style={styles.sourceNote}>معادل‌های فارسی از دیکشنری منبع فارسی (fa-source)</Text>
     </View>
   );
 }
@@ -366,6 +375,17 @@ function makeStyles(colors: ThemeColors) {
       borderRadius: 12,
       overflow: 'hidden',
     },
+    frow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 10,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+      backgroundColor: colors.chipTint,
+    },
+    fde: { flex: 1, fontSize: 14, fontWeight: '700', color: colors.success, writingDirection: 'ltr', textAlign: 'left' },
+    ffa: { flex: 1, fontSize: 13.5, color: colors.primaryDeep, writingDirection: 'rtl', textAlign: 'right' },
     exBox: { paddingHorizontal: 10, paddingVertical: 8 },
     exSep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
     ex: { fontSize: 14, lineHeight: 21, color: colors.ink, writingDirection: 'ltr', textAlign: 'left' },

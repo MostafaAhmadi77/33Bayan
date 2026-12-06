@@ -277,14 +277,14 @@ export default function ExploreScreen() {
           onPress={() => setDir('de')}
           style={[styles.segmentBtn, dir === 'de' && styles.segmentBtnActive]}>
           <Text style={[styles.segmentText, dir === 'de' && styles.segmentTextActive]}>
-            آلمانی → فارسی
+            آلمانی ← فارسی
           </Text>
         </Pressable>
         <Pressable
           onPress={() => setDir('fa')}
           style={[styles.segmentBtn, dir === 'fa' && styles.segmentBtnActive]}>
           <Text style={[styles.segmentText, dir === 'fa' && styles.segmentTextActive]}>
-            فارسی → آلمانی
+            فارسی ← آلمانی
           </Text>
         </Pressable>
       </View>
