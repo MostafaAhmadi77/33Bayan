@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native';
 
-import { faSrcEntries } from '@/components/faSrc-senses';
+import { faSrcEntries } from '@/components/fa-senses';
 import { ScreenScroll } from '@/components/screen';
 import { SpeakButtons } from '@/components/speak-button';
 import { TappableSentence } from '@/components/tappable-sentence';

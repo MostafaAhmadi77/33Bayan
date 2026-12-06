@@ -14,7 +14,7 @@ import {
 } from '@/lib/storage';
 import { useAppTheme } from '@/lib/theme-context';
 
-import { FaSrcSensesView, DudenSensesSection, faSrcEntries } from './faSrc-senses';
+import { FaSrcSensesView, DudenSensesSection, faSrcEntries } from './fa-senses';
 import { SensesView } from './senses-view';
 import { SpeakButtons } from './speak-button';
 import { TappableSentence } from './tappable-sentence';

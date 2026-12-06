@@ -6,7 +6,7 @@ export type { Conjugation, ConjugationSections } from './conjugation-format';
 
 export const BASE_URL = 'https://app.33bayan.workers.dev';
 
-// ---------- منبع فارسی (fa-source) و Duden — فیلدهای اختیاری سرور (v13) ----------
+// ---------- منبع فارسی و Duden — فیلدهای اختیاری سرور (v13) ----------
 export type FaSrcExample = { de: string; fa: string | null };
 export type FaSrcPhrase = { de: string; fa: string | null; example: FaSrcExample | null };
 export type FaSrcSense = {
