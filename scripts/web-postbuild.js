@@ -10,6 +10,7 @@ const HEAD = `
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap">
 <style id="bayan-web">
 body { margin: 0; }
+input:focus, textarea:focus, input:focus-visible, textarea:focus-visible { outline: none !important; box-shadow: none !important; }
 body, input, textarea, button { font-family: Roboto, 'Noto Sans Arabic', sans-serif; }
 </style>`;
 

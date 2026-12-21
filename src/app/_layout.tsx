@@ -3,13 +3,21 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { I18nManager } from 'react-native';
+import { I18nManager, Platform } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { ensureData } from '@/lib/data-store';
 import { AppThemeProvider, useAppTheme } from '@/lib/theme-context';
 
 SplashScreen.preventAutoHideAsync();
+
+// وب: خط فوکوس مرورگر (outline سفید) دور باکس‌های متن حذف شود
+if (Platform.OS === 'web' && typeof document !== 'undefined' && !document.getElementById('bayan-no-outline')) {
+  const el = document.createElement('style');
+  el.id = 'bayan-no-outline';
+  el.textContent = 'input:focus, textarea:focus, input:focus-visible, textarea:focus-visible { outline: none !important; box-shadow: none !important; }';
+  document.head.appendChild(el);
+}
 
 function ThemedLayout() {
   const { isDark } = useAppTheme();
