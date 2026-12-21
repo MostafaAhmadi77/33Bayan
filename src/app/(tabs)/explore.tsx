@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -368,8 +369,6 @@ function makeStyles(colors: ThemeColors) {
       flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.soft,
       borderRadius: 16,
       paddingEnd: 10,
@@ -381,6 +380,9 @@ function makeStyles(colors: ThemeColors) {
       paddingVertical: 12,
       fontSize: 16,
       color: colors.ink,
+      borderWidth: 0,
+      // وب: حذف خط فوکوس مرورگر دور باکس جست‌وجو
+      ...(Platform.OS === 'web' ? ({ outlineWidth: 0, outlineStyle: 'none' } as object) : null),
     },
     clearBtn: {
       width: 26,
