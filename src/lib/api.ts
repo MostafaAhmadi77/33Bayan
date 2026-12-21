@@ -4,7 +4,7 @@ import { getUid } from './storage';
 
 export type { Conjugation, ConjugationSections } from './conjugation-format';
 
-export const BASE_URL = 'https://app.33bayan.workers.dev';
+export const BASE_URL = 'https://bale-german-dictionary-bot-git-no-gemini-test-mostafas-projects-1456f4e7.vercel.app'; // TEST BRANCH: backend without Gemini
 
 // ---------- منبع فارسی و Duden — فیلدهای اختیاری سرور (v13) ----------
 export type FaSrcExample = { de: string; fa: string | null };
