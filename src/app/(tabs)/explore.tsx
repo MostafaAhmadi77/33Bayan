@@ -23,7 +23,7 @@ import {
   type Entry,
 } from '@/lib/api';
 import { logActivity, pushRecent, setLastWord } from '@/lib/storage';
-import { lookupLocal, lookupLocalFa, suggestGerman, suggestPersian } from '@/lib/local-dict';
+import { lookupLocal, suggestGerman, suggestPersian } from '@/lib/local-dict';
 import { useAppTheme } from '@/lib/theme-context';
 
 type Dir = 'de' | 'fa';
@@ -33,25 +33,6 @@ type Status = 'idle' | 'loading' | 'error' | 'notFound' | 'result';
 type ThemeColors = ReturnType<typeof useAppTheme>['colors'];
 
 
-/** کاف و یه‌ی عربی را به شکل فارسی تبدیل می‌کند تا «کتاب» و «كتاب» یکی شوند */
-function normalizeFa(s: string): string {
-  return s.replace(/[\u0643]/g, '\u06a9').replace(/[\u064a]/g, '\u06cc');
-}
-
-/** اجتماع معنی‌های فارسی محلی و سرور: هر دو را روی «،» می‌شکند،
- *  تکراری‌ها را حذف می‌کند (ترتیب حفظ می‌شود، محلی اول) و با «، » می‌چسباند.
- *  پیش از شکستن، کاف/یه‌ی عربی نرمال می‌شود تا صورت‌های هم‌معنی تکراری نشوند. */
-function unionPersian(local: string | null, server: string | null): string | null {
-  const items: string[] = [];
-  for (const raw of [local, server]) {
-    if (!raw) continue;
-    for (const part of normalizeFa(raw).split('،')) {
-      const t = part.trim();
-      if (t && !items.includes(t)) items.push(t);
-    }
-  }
-  return items.length ? items.join('، ') : null;
-}
 
 /** سطح CEFR و بسامد DWDS از دیکشنری محلی به مدخل سرور اضافه می‌شود. */
 function withLocalMeta(entry: Entry): Entry {
@@ -110,79 +91,7 @@ export default function ExploreScreen() {
       setEquivalents([]);
       setLoadingFull(false);
 
-      if (direction === 'de') {
-        const local = lookupLocal(q);
-        if (local) {
-          const localEntry: Entry = {
-            word: local.word,
-            type: local.type,
-            article: local.article,
-            plural: local.plural,
-            pluralFull: local.plural ?? '',
-            persian: local.fa,
-            english: null,
-            ipa: null,
-            definitions: [],
-            examples: [],
-            synonyms: [],
-            antonyms: [],
-            dwdsExamples: [],
-            collocations: [],
-            imageUrl: null,
-            speak: local.word,
-            cefr: local.cefr,
-            frequency: local.frequency,
-            tatoebaExamples: [],
-            local: true,
-          };
-          setEntry(localEntry);
-          setStatus('result');
-          await pushRecent(localEntry.word);
-          await setLastWord(localEntry.word);
-          if (seq !== searchSeq.current) return;
-          setLoadingFull(true);
-          try {
-            const r = await lookupGerman(q, true);
-            if (seq !== searchSeq.current) return;
-            if (r.found && r.entry) {
-              setEntry({
-                ...withLocalMeta(r.entry),
-                // معنی فارسی: اجتماع همه‌ی معانیِ محلی و سرور، نه فقط یکی‌شان
-                persian: unionPersian(localEntry.persian, r.entry.persian),
-                type: r.entry.type ?? localEntry.type,
-                article: r.entry.article ?? localEntry.article,
-                plural: r.entry.plural ?? localEntry.plural,
-                pluralFull: r.entry.pluralFull || localEntry.pluralFull,
-                cefr: r.entry.cefr ?? localEntry.cefr,
-                frequency: r.entry.frequency ?? localEntry.frequency,
-              });
-            }
-          } catch {
-            // سرور نرسید؛ نتیجه‌ی محلی سر جایش می‌ماند و دکمه‌ی تلاش دوباره می‌آید
-          } finally {
-            if (seq === searchSeq.current) setLoadingFull(false);
-          }
-          return;
-        }
-      } else {
-        const localWords = lookupLocalFa(q);
-        if (localWords.length) {
-          setEquivalents(localWords.map((w) => ({ de: w, entry: null })));
-          setStatus('result');
-          await pushRecent(q);
-          if (seq !== searchSeq.current) return;
-          try {
-            const r = await lookupPersian(q, true);
-            if (seq !== searchSeq.current) return;
-            if (r.found && r.equivalents.length) setEquivalents(r.equivalents.map((eq) => ({ ...eq, entry: eq.entry ? withLocalMeta(eq.entry) : null })));
-          } catch {
-            // سرور نرسید؛ فهرست محلی سر جایش می‌ماند
-          }
-          return;
-        }
-      }
-
-      // دیکشنری محلی چیزی نداشت: جست‌وجوی سریع سرور
+      // فقط جست‌وجوی سرور: نتیجه‌ی موقت دیکشنری محلی دیگر نشان داده نمی‌شود
       setStatus('loading');
       try {
         if (direction === 'de') {
