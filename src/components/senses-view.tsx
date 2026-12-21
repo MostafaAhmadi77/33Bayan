@@ -4,6 +4,7 @@
 import { useContext, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { useDataVersion } from '@/lib/data-store';
 import { lookupSenses, REG_DE, type Sense } from '@/lib/senses';
 import { useAppTheme } from '@/lib/theme-context';
 
@@ -56,7 +57,8 @@ function ChipBar({
 export function SensesView({ word }: { word: string }) {
   const { colors } = useAppTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const senses = useMemo(() => lookupSenses(word), [word]);
+  const dv = useDataVersion();
+  const senses = useMemo(() => lookupSenses(word), [word, dv]);
   const ctx = useContext(ScreenScrollContext);
   const [all, setAll] = useState(false);
   const [active, setActive] = useState(0);

@@ -13,7 +13,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 
-import clozeData from '../../assets/data/cloze-sentences.json';
+import { store, useDataVersion } from '@/lib/data-store';
 
 import { ScreenScroll } from '@/components/screen';
 import { BackRow, Segment, useTrainingStyles } from '@/components/training-ui';
@@ -35,7 +35,7 @@ function randomWord(): Item {
 }
 
 function randomSentence(): Item {
-  const short = (clozeData as { de: string; fa: string }[]).filter((s) => s.de.length <= 60);
+  const short = (store.cloze as { de: string; fa: string }[]).filter((s) => s.de.length <= 60);
   const s = shuffle(short)[0];
   return s ? { de: s.de, fa: s.fa } : { de: 'Wie geht es dir?', fa: 'حالت چطور است؟' };
 }

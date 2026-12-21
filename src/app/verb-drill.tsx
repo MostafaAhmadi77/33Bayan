@@ -9,6 +9,7 @@ import { ScreenScroll } from '@/components/screen';
 import { SpeakButtons } from '@/components/speak-button';
 import { BackRow, Segment, useTrainingStyles } from '@/components/training-ui';
 import { getConjugation, type Conjugation } from '@/lib/api';
+import { store, useDataVersion } from '@/lib/data-store';
 import { lookupLocal, wordsOfLevel } from '@/lib/local-dict';
 import { logActivity } from '@/lib/storage';
 import { useAppTheme } from '@/lib/theme-context';
@@ -34,7 +35,8 @@ export default function VerbDrillScreen() {
   const { colors } = useAppTheme();
   const t = useTrainingStyles();
   const params = useLocalSearchParams();
-  const allVerbs = useMemo(() => commonVerbs(), []);
+  const dv = useDataVersion();
+  const allVerbs = useMemo(() => commonVerbs(), [dv]);
   const quick = allVerbs.slice(0, 12);
 
   const [query, setQuery] = useState(param(params.word));

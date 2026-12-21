@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { I18nManager } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import { ensureData } from '@/lib/data-store';
 import { AppThemeProvider, useAppTheme } from '@/lib/theme-context';
 
 SplashScreen.preventAutoHideAsync();
@@ -18,6 +19,12 @@ function ThemedLayout() {
     'Vazirmatn-Medium': require('@/assets/fonts/Vazirmatn-Medium.ttf'),
     'Vazirmatn-Bold': require('@/assets/fonts/Vazirmatn-Bold.ttf'),
   });
+
+  // داده‌های آفلاین بعد از اولین رندر در پس‌زمینه بار می‌شوند
+  useEffect(() => {
+    const id = setTimeout(() => { ensureData(); }, 50);
+    return () => clearTimeout(id);
+  }, []);
 
   // رابط کاربری فارسی است: چیدمان راست‌به‌چپ
   useEffect(() => {

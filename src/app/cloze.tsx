@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
-import clozeData from '../../assets/data/cloze-sentences.json';
+import { store, useDataVersion } from '@/lib/data-store';
 
 import { ScreenScroll } from '@/components/screen';
 import { SpeakButtons } from '@/components/speak-button';
@@ -17,7 +17,6 @@ import { answerMatches, faNum, normalizeGerman, shuffle } from '@/lib/training';
 
 /** w = شکل پایه، a = شکلِ داخل جمله (جواب)، c = سطح */
 type ClozeItem = { w: string; a: string; c: CefrLevel; de: string; fa: string };
-const ITEMS = clozeData as ClozeItem[];
 const ROUND = 10;
 
 type LevelFilter = 'all' | CefrLevel;
@@ -53,6 +52,7 @@ export default function ClozeScreen() {
   const [score, setScore] = useState(0);
 
   const restart = useCallback((lv: LevelFilter) => {
+    const ITEMS = store.cloze as ClozeItem[];
     const pool = lv === 'all' ? ITEMS : ITEMS.filter((i) => i.c === lv);
     setRound(shuffle(pool).slice(0, ROUND));
     setIndex(0);
@@ -62,9 +62,11 @@ export default function ClozeScreen() {
     setScore(0);
   }, []);
 
+  const dv = useDataVersion();
+  const clozeReady = store.cloze.length > 0 && store.dictLoaded;
   useEffect(() => {
-    restart('all');
-  }, [restart]);
+    if (clozeReady) restart('all');
+  }, [restart, clozeReady]);
 
   const item = round?.[index];
   const finished = !!round && index >= round.length;

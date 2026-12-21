@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ScreenScroll } from '@/components/screen';
 import { SpeakButtons } from '@/components/speak-button';
 import { BackRow, Segment, useTrainingStyles } from '@/components/training-ui';
+import { store, useDataVersion } from '@/lib/data-store';
 import { articleNouns, type CefrLevel, type LocalEntry } from '@/lib/local-dict';
 import { logActivity } from '@/lib/storage';
 import { useAppTheme } from '@/lib/theme-context';
@@ -36,9 +37,11 @@ export default function ArticlesScreen() {
   );
   // دور اول بعد از mount ساخته می‌شود (نه در رندر) تا HTML ایستای وب با کلاینت یکی بماند
   const [round, setRound] = useState<LocalEntry[] | null>(null);
+  useDataVersion();
+  const dictReady = store.dictLoaded;
   useEffect(() => {
-    setRound(makeRound('all'));
-  }, [makeRound]);
+    if (dictReady) setRound(makeRound('all'));
+  }, [makeRound, dictReady]);
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<Article | null>(null);
   const [correct, setCorrect] = useState(0);

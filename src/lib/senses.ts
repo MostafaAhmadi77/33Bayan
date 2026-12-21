@@ -1,7 +1,6 @@
 // معنی‌به‌معنی (فاز ۱ بازسازی دیکشنری): assets/data/de-senses.json
 // {"freuen":[{"fa":"…","r":"akk","p":"über+Akk","fr":"sich über etwas freuen","g":"umg","d":"law","pos":"verb","ex":"…","exf":"…"}]}
-import sensesData from '../../assets/data/de-senses.json';
-import formsData from '../../assets/data/de-forms.json';
+import { store } from './data-store';
 
 export type Sense = {
   fa: string;
@@ -15,11 +14,11 @@ export type Sense = {
   exf?: string;
 };
 
-const SENSES = sensesData as unknown as Record<string, Sense[]>;
-const FORMS = formsData as Record<string, string>;
 
 export function lookupSenses(word: string | null | undefined): Sense[] {
   if (!word) return [];
+  const SENSES = store.senses as Record<string, Sense[]>;
+  const FORMS = store.forms;
   const t = word.trim().replace(/^sich\s+/i, '');
   const cands = [t, t.charAt(0).toUpperCase() + t.slice(1), t.toLowerCase()];
   for (const c of cands) if (SENSES[c]?.length) return SENSES[c];

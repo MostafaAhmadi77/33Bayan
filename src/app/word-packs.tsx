@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { ScreenScroll } from '@/components/screen';
 import { BackRow, useTrainingStyles } from '@/components/training-ui';
+import { store, useDataVersion } from '@/lib/data-store';
 import { CEFR_LEVELS, wordsOfLevel, type CefrLevel } from '@/lib/local-dict';
 import { useAppTheme } from '@/lib/theme-context';
 import { faNum, leitnerWordSet } from '@/lib/training';
@@ -18,6 +19,7 @@ const LEVEL_FA: Record<CefrLevel, string> = {
 
 export default function WordPacksScreen() {
   const { colors } = useAppTheme();
+  useDataVersion();
   const t = useTrainingStyles();
   const [inBox, setInBox] = useState<Set<string> | null>(null);
   const [loading, setLoading] = useState(true);

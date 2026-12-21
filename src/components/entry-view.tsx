@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { fetchLevelExamples, getConjugation, type Entry, type LevelExample } from '@/lib/api';
+import { useDataVersion } from '@/lib/data-store';
 import { lookupSenses } from '@/lib/senses';
 import {
   getExampleCount,
@@ -83,7 +84,8 @@ export function EntryView({
   const [added, setAdded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [popupWord, setPopupWord] = useState<string | null>(null);
-  const hasSenses = useMemo(() => lookupSenses(entry.word).length > 0, [entry.word]);
+  const dv = useDataVersion();
+  const hasSenses = useMemo(() => lookupSenses(entry.word).length > 0, [entry.word, dv]);
   // معانی فارسیِ منبع فارسی (سرور v13)؛ وقتی نیست، همان نمایش قبلی (معنی‌های محلی / Definitionen)
   const hasFaSrc = useMemo(() => faSrcEntries(entry.faSrc).length > 0, [entry.faSrc]);
   const dudenSenses = useMemo(

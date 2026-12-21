@@ -23,6 +23,7 @@ import {
   type Entry,
 } from '@/lib/api';
 import { logActivity, pushRecent, setLastWord } from '@/lib/storage';
+import { store, useDataVersion } from '@/lib/data-store';
 import { lookupLocal, suggestGerman, suggestPersian } from '@/lib/local-dict';
 import { useAppTheme } from '@/lib/theme-context';
 
@@ -59,6 +60,7 @@ export default function ExploreScreen() {
   // پیشنهاد کلمه: با تایپ روشن می‌شود و با جست‌وجوی خودکار خاموش نمی‌شود؛
   // فقط با لمس پیشنهاد، خالی شدن باکس یا جست‌وجوی صریح خاموش می‌شود.
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const dv = useDataVersion();
 
   // شناسه‌ی یکنواختِ درخواست‌ها: فقط نتیجه‌ی آخرین جست‌وجو اعمال می‌شود.
   // هر فراخوانی search در ابتدا آن را زیاد می‌کند و بعد از هر await بررسی می‌کند
@@ -167,7 +169,7 @@ export default function ExploreScreen() {
     return dir === 'de'
       ? { kind: 'de' as const, items: suggestGerman(q) }
       : { kind: 'fa' as const, items: suggestPersian(q) };
-  }, [query, dir, showSuggestions]);
+  }, [query, dir, showSuggestions, dv]);
 
   // لمس پیشنهاد: لیست مخفی می‌شود و همان جست‌وجوی معمولی اجرا می‌شود
   const tapSuggestion = (word: string, direction: Dir) => {

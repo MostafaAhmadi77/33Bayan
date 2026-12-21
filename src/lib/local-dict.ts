@@ -2,8 +2,7 @@
 // فایل داده: assets/data/de-fa-dict.json با قالب
 //   {"Haus": {"fa": "خانه", "t": "Substantiv", "a": "das", "p": "Häuser"}, ...}
 // کلیدها سرنام آلمانی‌اند (اسم‌ها با حرف بزرگ)؛ فیلدها ممکن است نباشند.
-import dictData from '../../assets/data/de-fa-dict.json';
-import formsData from '../../assets/data/de-forms.json';
+import { store } from './data-store';
 
 type DictValue = {
   fa?: string;
@@ -18,9 +17,7 @@ type DictValue = {
 };
 type DictMap = Record<string, DictValue>;
 
-const DICT = dictData as DictMap;
 /** صورت‌های صرف‌شده/تصریف‌شده → شکل پایه (Kaikki/Wiktextract) */
-const FORMS = formsData as Record<string, string>;
 
 export type LocalEntry = {
   word: string;
@@ -59,13 +56,13 @@ function entryFrom(word: string, v: DictValue): LocalEntry {
 export function lookupLocal(q: string): LocalEntry | null {
   const forms = normalizeForms(q);
   for (const form of forms) {
-    const lemma = FORMS[form];
-    if (lemma && lemma !== form && DICT[lemma]?.fa) {
-      return entryFrom(lemma, DICT[lemma]);
+    const lemma = store.forms[form];
+    if (lemma && lemma !== form && (store.dict as DictMap)[lemma]?.fa) {
+      return entryFrom(lemma, (store.dict as DictMap)[lemma]);
     }
   }
   for (const form of forms) {
-    const v = DICT[form];
+    const v = (store.dict as DictMap)[form];
     if (v && v.fa) return entryFrom(form, v);
   }
   return null;
@@ -82,7 +79,7 @@ function buildReverseIndex(): Map<string, string[]> {
     if (list.length < 8 && !list.includes(word)) list.push(word);
     idx.set(token, list);
   };
-  for (const [word, v] of Object.entries(DICT)) {
+  for (const [word, v] of Object.entries((store.dict as DictMap))) {
     if (!v.fa) continue;
     // توکن‌های فارسیِ داخل معنی (جدا با فاصله و نشانه‌گذاری)
     for (const tok of v.fa.split(/[\s،,؛;()«»"']+/).map((s) => s.trim()).filter(Boolean)) {
@@ -95,6 +92,7 @@ function buildReverseIndex(): Map<string, string[]> {
 /** جست‌وجوی محلی فارسی→آلمانی: حداکثر ۸ کلمه‌ی آلمانیِ نامزد.
  *  اول تطابق دقیق توکن، بعد تطابق جزئی (شامل‌شدن). */
 export function lookupLocalFa(q: string): string[] {
+  if (!store.dictLoaded) return [];
   if (!reverseIndex) reverseIndex = buildReverseIndex();
   const query = q.trim();
   if (!query) return [];
@@ -123,15 +121,17 @@ let lemmaKeys: { key: string; lower: string }[] | null = null;
 let formKeys: { form: string; lower: string; lemma: string }[] | null = null;
 
 function getLemmaKeys(): { key: string; lower: string }[] {
+  if (!store.dictLoaded) return [];
   if (!lemmaKeys) {
-    lemmaKeys = Object.keys(DICT).map((key) => ({ key, lower: key.toLowerCase() }));
+    lemmaKeys = Object.keys((store.dict as DictMap)).map((key) => ({ key, lower: key.toLowerCase() }));
   }
   return lemmaKeys;
 }
 
 function getFormKeys(): { form: string; lower: string; lemma: string }[] {
+  if (!store.formsLoaded) return [];
   if (!formKeys) {
-    formKeys = Object.entries(FORMS).map(([form, lemma]) => ({
+    formKeys = Object.entries(store.forms).map(([form, lemma]) => ({
       form,
       lower: form.toLowerCase(),
       lemma,
@@ -159,16 +159,16 @@ export function suggestGerman(prefix: string, limit = 8): GermanSuggestion[] {
   };
   for (const { key, lower } of getLemmaKeys()) {
     if (!lower.startsWith(p)) continue;
-    const v = DICT[key];
+    const v = (store.dict as DictMap)[key];
     if (!v?.fa) continue;
-    // خودِ صورت‌های صرف‌شده پیشنهاد نمی‌شوند؛ شکل پایه‌شان از مسیر FORMS می‌آید.
-    if (FORMS[key] && FORMS[key] !== key) continue;
+    // خودِ صورت‌های صرف‌شده پیشنهاد نمی‌شوند؛ شکل پایه‌شان از مسیر store.forms می‌آید.
+    if (store.forms[key] && store.forms[key] !== key) continue;
     if (v.t && /^(Konjugierte|Deklinierte)/.test(v.t)) continue;
     consider(key, (lower === p ? 0 : 1000) - (v.f ?? 0) * 20 + key.length);
   }
   for (const { form, lower, lemma } of getFormKeys()) {
     if (!lower.startsWith(p)) continue;
-    const v = DICT[lemma];
+    const v = (store.dict as DictMap)[lemma];
     if (!v?.fa) continue;
     consider(lemma, 500 + (lower === p ? 0 : 1000) - (v.f ?? 0) * 20 + lemma.length + form.length / 100);
   }
@@ -176,7 +176,7 @@ export function suggestGerman(prefix: string, limit = 8): GermanSuggestion[] {
     .sort((a, b) => a[1] - b[1] || a[0].length - b[0].length || a[0].localeCompare(b[0]))
     .slice(0, limit)
     .map(([word]) => {
-      const v = DICT[word];
+      const v = (store.dict as DictMap)[word];
       // نوع‌های «فرمی» ویکی‌واژه برچسب مفیدی برای کاربر نیستند؛
       // فقط نوع‌های واقعی کلمه (فعل، اسم، صفت…) نشان داده می‌شوند.
       const type = v.t && !/^(Konjugierte|Deklinierte)/.test(v.t) ? v.t : null;
@@ -196,6 +196,7 @@ function normalizeFaToken(s: string): string {
  *  ترتیب: اول پرکاربردترین‌ها (بیشترین معادل آلمانی)، بعد کوتاه‌ترها، بعد الفبایی —
  *  تا «خانه» (۱۴ معادل) پیش از «خاک» و «خاص» بیاید. */
 export function suggestPersian(prefix: string, limit = 8): PersianSuggestion[] {
+  if (!store.dictLoaded) return [];
   if (!reverseIndex) reverseIndex = buildReverseIndex();
   const p = normalizeFaToken(prefix.trim());
   if (p.length < 1) return [];
@@ -229,10 +230,11 @@ const levelCache = new Map<CefrLevel, LocalEntry[]>();
 
 /** همه‌ی کلمه‌های یک سطح Goethe (A1/A2/B1) از دیکشنری محلی، پرکاربردترها اول */
 export function wordsOfLevel(level: CefrLevel): LocalEntry[] {
+  if (!store.dictLoaded) return [];
   const hit = levelCache.get(level);
   if (hit) return hit;
   const list: LocalEntry[] = [];
-  for (const [word, v] of Object.entries(DICT)) {
+  for (const [word, v] of Object.entries((store.dict as DictMap))) {
     if (v.c !== level || !v.fa || isFormType(v.t)) continue;
     list.push(entryFrom(word, v));
   }
@@ -245,9 +247,10 @@ let nounCache: LocalEntry[] | null = null;
 
 /** اسم‌های دارای آرتیکل der/die/das با سطح A1 تا B1 — برای تمرین آرتیکل */
 export function articleNouns(level?: CefrLevel | null): LocalEntry[] {
+  if (!store.dictLoaded) return [];
   if (!nounCache) {
     nounCache = [];
-    for (const [word, v] of Object.entries(DICT)) {
+    for (const [word, v] of Object.entries((store.dict as DictMap))) {
       if (!v.c || !v.fa || isFormType(v.t)) continue;
       if (v.a !== 'der' && v.a !== 'die' && v.a !== 'das') continue;
       // فقط اسم‌های تک‌کلمه‌ای با حرف اول بزرگ

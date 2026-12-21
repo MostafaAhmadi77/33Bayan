@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { ScreenScroll } from '@/components/screen';
 import { BackRow, Segment, useTrainingStyles } from '@/components/training-ui';
+import { store, useDataVersion } from '@/lib/data-store';
 import { CEFR_LEVELS, wordsOfLevel, type CefrLevel } from '@/lib/local-dict';
 import { logActivity } from '@/lib/storage';
 import { useAppTheme } from '@/lib/theme-context';
@@ -21,7 +22,8 @@ export default function WordPackScreen() {
   const level: CefrLevel = (CEFR_LEVELS as string[]).includes(params.level ?? '')
     ? (params.level as CefrLevel)
     : 'A1';
-  const words = useMemo(() => wordsOfLevel(level), [level]);
+  const dv = useDataVersion();
+  const words = useMemo(() => wordsOfLevel(level), [level, dv]);
 
   const [inBox, setInBox] = useState<Set<string> | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
